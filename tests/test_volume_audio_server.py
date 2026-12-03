@@ -90,3 +90,23 @@ def test_restore_under_pipewire_as_before(env, monkeypatch):
     assert volume.restore_volume() is True
     assert env["card_set"] == [40]
     assert env["pw_set"] == [("Master", 55), ("Capture", 66)]
+
+
+@pytest.mark.parametrize("server", ["aas", "pipewire"])
+def test_restore_with_nothing_stored_succeeds(env, monkeypatch, server):
+    # A fresh install has no stored volume. That is not a failed restore:
+    # volume-store is skipped while volume-restore has failed, so failing
+    # here would keep the volume from ever being stored.
+    monkeypatch.setattr(audio_server, "chosen", lambda: server)
+    FakeDB.data = {}
+    assert volume.restore_volume() is True
+    assert env["card_set"] == []
+
+
+def test_restore_fails_when_setting_the_volume_fails(env, monkeypatch):
+    # A restore that could not apply the stored volume leaves the card at its
+    # power-on level, so it must still fail and keep volume-store from
+    # saving that level.
+    monkeypatch.setattr(audio_server, "chosen", lambda: "aas")
+    monkeypatch.setattr(volume, "set_volume", lambda c, n, v: False)
+    assert volume.restore_volume() is False
