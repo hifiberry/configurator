@@ -286,9 +286,12 @@ def restore_volume():
                 logging.warning("No HiFiBerry sound card detected for volume restoration")
                 success = False
         else:
-            logging.warning("No physical card volume setting found in configuration database")
-            success = False
-        
+            # Nothing stored yet, as on a fresh install: there is nothing to
+            # restore, and the card's current level is the one to keep. This
+            # must not fail, as volume-store is skipped while volume-restore
+            # has failed, and the volume would then never be stored.
+            logging.info("No physical card volume stored yet, nothing to restore")
+
         # Restore headphone volume if available
         headphone_result = restore_headphone_volume()
         if not headphone_result:
