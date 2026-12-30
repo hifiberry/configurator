@@ -158,6 +158,36 @@ class SoundcardDetector:
         logging.info("No HiFiBerry card comment found in config.txt")
         return None
 
+    def detect_from_configdb(self):
+        """
+        Return the card pinned in ConfigDB, if config.txt still loads its overlay
+
+        POST /soundcard/dtoverlay writes a new overlay and removes the comment
+        in config.txt, but it does not touch ConfigDB. The entry there can
+        therefore name a card whose overlay is gone, so it only counts as long
+        as config.txt has the overlay of that card.
+
+        Returns:
+            str: Card name if pinned and configured, None otherwise
+        """
+        from configurator.soundcard import SOUND_CARD_DEFINITIONS
+
+        card_name = ConfigDB().get("soundcard.name")
+        if not card_name:
+            return None
+
+        overlay = (SOUND_CARD_DEFINITIONS.get(card_name, {}).get("dtoverlay") or "").split(",")[0]
+        configured = [line.strip().split("=", 1)[1].split(",")[0]
+                      for line in self.config.lines
+                      if line.strip().startswith("dtoverlay=")]
+        if overlay and overlay in configured:
+            logging.info(f"Found card name in config database: {card_name}")
+            return card_name
+
+        logging.warning(f"Ignoring card '{card_name}' from config database: "
+                        "unknown, or its overlay is not in config.txt")
+        return None
+
     def _add_card_comment_before_overlay(self, overlay_name):
         """
         Add HiFiBerry card comment directly before the specified overlay line
