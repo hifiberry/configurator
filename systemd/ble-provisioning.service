@@ -1,11 +1,17 @@
 [Unit]
 Description=HiFiBerry BLE WiFi Provisioning
-After=bluetooth.target NetworkManager.service
-Wants=bluetooth.target
+# NetworkManager is up seconds before Wi-Fi has an address. The check below
+# must wait until NetworkManager is done, or it finds no network at boot on a
+# device with working Wi-Fi.
+After=bluetooth.target NetworkManager.service network-online.target
+Wants=bluetooth.target network-online.target
 
 [Service]
 Type=simple
-ExecStartPre=/usr/bin/config-ble-provision --check-network
+# Exit code 1 means "there is a network, not needed". As a condition it skips
+# the service. As ExecStartPre= it was a failure, and Restart= then started
+# the service again every 30 s.
+ExecCondition=/usr/bin/config-ble-provision --check-network
 ExecStart=/usr/bin/config-ble-provision --serve
 Restart=on-failure
 RestartSec=30

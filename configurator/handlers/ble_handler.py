@@ -37,11 +37,11 @@ class BLEProvisioningHandler:
     def handle_start(self):
         """POST /api/v1/ble/provisioning/start
 
-        Manual start skips the network check (ExecStartPre) by creating
-        a runtime override that clears ExecStartPre.
+        Manual start skips the network check (ExecCondition) by creating
+        a runtime override that clears ExecCondition.
         """
         try:
-            # Create runtime override to skip ExecStartPre (network check)
+            # Create runtime override to skip ExecCondition (network check)
             override_dir = f"/run/systemd/system/{SERVICE_NAME}.service.d"
             subprocess.run(
                 ["mkdir", "-p", override_dir],
@@ -49,7 +49,7 @@ class BLEProvisioningHandler:
             )
             subprocess.run(
                 ["bash", "-c",
-                 f'echo -e "[Service]\\nExecStartPre=" > {override_dir}/manual.conf'],
+                 f'echo -e "[Service]\\nExecCondition=" > {override_dir}/manual.conf'],
                 capture_output=True, timeout=5,
             )
             subprocess.run(
