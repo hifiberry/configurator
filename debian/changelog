@@ -18,6 +18,11 @@ hifiberry-configurator (2.22.0) stable; urgency=medium
   * config.txt and cmdline.txt are replaced in one step instead of being
     overwritten, so a power cut cannot leave half a file, and can also be
     changed while the boot partition is read-only.
+  * File servers and their shares are found with hifiberry-smb instead of
+    smbclient and nmblookup. The search also finds servers in workgroups
+    other than WORKGROUP and servers without NetBIOS. Passwords no longer go
+    through temporary files. SMB 1 servers are no longer found or listed, but
+    can still be mounted. config-sambaclient loses --smbversion.
   * config-server no longer leaves a failed unit at boot when it is faster
     than the audio user's session.
   * The web interface no longer stays down when it starts while the network
