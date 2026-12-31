@@ -7,6 +7,7 @@ Provides API endpoints for managing sound card configurations.
 
 import logging
 from flask import request, jsonify
+from .. import boot
 from ..soundcard import SOUND_CARD_DEFINITIONS
 from ..configtxt import ConfigTxt
 from ..configdb import ConfigDB
@@ -228,6 +229,9 @@ class SoundcardHandler:
                 ConfigDB().delete("soundcard.name")
             except Exception as e:
                 logger.warning(f"Failed to clear soundcard.name from ConfigDB: {e}")
+
+            # The card config-boot remembers, so that it detects again.
+            boot.forget_card()
             
             if was_disabled or config.changes_made:
                 return jsonify({

@@ -23,7 +23,14 @@ from ..extensions.github import (
     InvalidGitHubSource,
 )
 from ..extensions.jobs import ExtensionBusy, JobRegistry, TERMINAL_PHASES
-from ..extensions.runner import ExtensionRunner, InvalidPackageName, NotAnExtension
+from ..extensions.restart_job import RestartJob
+from ..extensions.runner import (
+    ACTION_INSTALL,
+    ACTION_UNINSTALL,
+    ExtensionRunner,
+    InvalidPackageName,
+    NotAnExtension,
+)
 from ..extensions.sources import InvalidSource, SourceManager, SourceNotFound
 
 logger = logging.getLogger(__name__)
@@ -36,7 +43,8 @@ class ExtensionsHandler:
 
     def __init__(self, catalog=None, jobs=None, runner=None, sources=None,
                  github_sources=None, github_catalog=None,
-                 service_manager=None, reboot_flag_path=REBOOT_FLAG_PATH):
+                 service_manager=None, reboot_flag_path=REBOOT_FLAG_PATH,
+                 restart_job=None):
         self.catalog = catalog or ExtensionCatalog()
         self.jobs = jobs or JobRegistry()
         self.sources = sources or SourceManager()
@@ -53,6 +61,12 @@ class ExtensionsHandler:
             self.runner = ExtensionRunner(
                 catalog=self.catalog, jobs=self.jobs, refresher=refresher
             )
+
+        self.restart_job = restart_job or RestartJob(self.jobs, self.runner)
+        try:
+            self.restart_job.resume()
+        except Exception:
+            logger.exception("Cannot go on with the extension job from before the restart")
 
     # -- helpers ---------------------------------------------------------
 
@@ -135,12 +149,35 @@ class ExtensionsHandler:
         except Exception:
             logger.exception("github catalog lookup failed during install")
             github_ext = None
+        if self.restart_job.needed():
+            return self._start_with_restarts(
+                package, ACTION_INSTALL,
+                (github_ext.download_url, github_ext.sha256) if github_ext else None)
         if github_ext is not None:
             return self._start(self.runner.install_github, package,
                                github_ext.download_url, github_ext.sha256)
         return self._start(self.runner.install, package)
 
+    def _start_with_restarts(self, package, action, github=None):
+        """With the RAM overlay on, the device has to restart twice. That
+        interrupts playback, so the caller has to ask for it."""
+        body = request.get_json(silent=True) if request else None
+        if not isinstance(body, dict) or body.get("allow_restart") is not True:
+            return jsonify({
+                "status": "error", "code": "restart_required",
+                "message": "The RAM overlay is on: this restarts the device twice. "
+                           "Repeat with allow_restart to go on.",
+            }), 409
+
+        def begin():
+            self.runner.check(package, github=github is not None)
+            return self.restart_job.begin(package, action, github)
+
+        return self._start(begin)
+
     def handle_uninstall(self, package: str):
+        if self.restart_job.needed():
+            return self._start_with_restarts(package, ACTION_UNINSTALL)
         return self._start(self.runner.uninstall, package)
 
     def handle_refresh(self):

@@ -1,0 +1,44 @@
+.TH CONFIG-BOOT 1 "December 2026" "configurator 2.22.0" "HiFiBerry Configuration Tools"
+.SH NAME
+config-boot \- get the sound card ready for the audio server at boot
+.SH SYNOPSIS
+.B config-boot
+.SH DESCRIPTION
+.B config-boot
+waits for the HiFiBerry sound card, makes sure it has a volume control, sets
+the stored volume and reads it back. If no volume has been stored for that
+control, it is set to \-40 dB. The audio server must only start after
+.B config-boot
+has succeeded, as many cards power up at full volume.
+.PP
+The card found last is remembered. It is only detected again if the ALSA card,
+the overlay in config.txt or the pinned card has changed. If detection changes
+the overlay, the system restarts, at most twice in a row.
+.PP
+A card pinned by the user is never replaced. Two cards that use the same
+overlay cannot be told apart from the remembered one; use the detection in the
+web interface after such a swap.
+.SH FILES
+.TP
+.I /var/lib/hifiberry/boot-card.json
+The remembered card. Delete it to detect the card again.
+.TP
+.I /run/hifiberry/soundcard.json
+The card, for
+.BR aas-config .
+.TP
+.I /run/hifiberry/config-boot.json
+Whether it worked, and the reason if it did not.
+.SH EXIT STATUS
+.TP
+.B 0
+The card is ready and its volume is set.
+.TP
+.B 1
+No card, or its volume could not be set.
+.SH SEE ALSO
+.BR config-detect (1),
+.BR config-soundcard (1),
+.BR config-volume (1)
+.SH AUTHORS
+HiFiBerry Support <support@hifiberry.com>

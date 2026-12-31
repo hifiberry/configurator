@@ -11,13 +11,6 @@ import sqlite3
 import logging
 import argparse
 import base64
-from cryptography.fernet import Fernet
-
-try:
-    from flask import request, jsonify
-except ImportError:
-    request = None
-    jsonify = None
 
 CONFIG_DB = "/var/hifiberry/config.sqlite"
 KEY_FILE = "/etc/configdb.key"
@@ -37,6 +30,16 @@ class ConfigDB:
         self.db_path = db_path
         self._ensure_db_exists()
         
+    def _connect(self):
+        """Open the database so that a change is on the disk once committed.
+
+        With SQLite's default a power cut soon after can still undo the last
+        change, as the removal of its journal is not written out.
+        """
+        conn = sqlite3.connect(self.db_path)
+        conn.execute("PRAGMA synchronous=EXTRA")
+        return conn
+
     def _ensure_db_exists(self):
         """Create the database and table if they don't exist"""
         db_dir = os.path.dirname(self.db_path)
@@ -48,7 +51,7 @@ class ConfigDB:
                 return False
         
         try:
-            conn = sqlite3.connect(self.db_path)
+            conn = self._connect()
             cursor = conn.cursor()
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS config (
@@ -70,6 +73,7 @@ class ConfigDB:
         Retrieve the encryption key from the key file. If the file does not exist, create it.
         """
         if not os.path.exists(KEY_FILE):
+            from cryptography.fernet import Fernet
             key = Fernet.generate_key()
             with open(KEY_FILE, "wb") as key_file:
                 key_file.write(key)
@@ -89,6 +93,9 @@ class ConfigDB:
         Returns:
             The encrypted value (string).
         """
+        # Imported where used: it is slow to load, and most callers never
+        # touch an encrypted value.
+        from cryptography.fernet import Fernet
         key = self._get_encryption_key()
         fernet = Fernet(key)
         encrypted_value = fernet.encrypt(value.encode())
@@ -104,6 +111,9 @@ class ConfigDB:
         Returns:
             The decrypted value (string).
         """
+        # Imported where used: it is slow to load, and most callers never
+        # touch an encrypted value.
+        from cryptography.fernet import Fernet
         key = self._get_encryption_key()
         fernet = Fernet(key)
         decrypted_value = fernet.decrypt(encrypted_value.encode())
@@ -122,7 +132,7 @@ class ConfigDB:
             The value for the key or default if not found
         """
         try:
-            conn = sqlite3.connect(self.db_path)
+            conn = self._connect()
             cursor = conn.cursor()
             cursor.execute("SELECT value FROM config WHERE key = ?", (key,))
             result = cursor.fetchone()
@@ -165,7 +175,7 @@ class ConfigDB:
 
             stored_value = self.encrypt_value(value) if secure else value
 
-            conn = sqlite3.connect(self.db_path)
+            conn = self._connect()
             cursor = conn.cursor()
             cursor.execute('''
                 INSERT OR REPLACE INTO config (key, value, modified_at)
@@ -199,7 +209,7 @@ class ConfigDB:
             True if successful, False otherwise
         """
         try:
-            conn = sqlite3.connect(self.db_path)
+            conn = self._connect()
             cursor = conn.cursor()
             cursor.execute("DELETE FROM config WHERE key = ?", (key,))
             conn.commit()
@@ -220,7 +230,7 @@ class ConfigDB:
             List of keys
         """
         try:
-            conn = sqlite3.connect(self.db_path)
+            conn = self._connect()
             cursor = conn.cursor()
             
             if prefix:
@@ -243,7 +253,7 @@ class ConfigDB:
             True if successful, False otherwise
         """
         try:
-            conn = sqlite3.connect(self.db_path)
+            conn = self._connect()
             cursor = conn.cursor()
             cursor.execute("DELETE FROM config")
             count = cursor.rowcount
@@ -266,7 +276,7 @@ class ConfigDB:
             Dictionary of key/value pairs
         """
         try:
-            conn = sqlite3.connect(self.db_path)
+            conn = self._connect()
             cursor = conn.cursor()
             
             if prefix:
@@ -284,6 +294,7 @@ class ConfigDB:
     # Flask handler methods for API endpoints
     def handle_get_config_keys(self):
         """Flask handler: Get all configuration keys"""
+        from flask import request, jsonify
         try:
             prefix = request.args.get('prefix')
             keys = self.list_keys(prefix)
@@ -317,6 +328,7 @@ class ConfigDB:
         return self._get_config_value_response(key, secure=True)
 
     def _get_config_value_response(self, key: str, secure: bool):
+        from flask import request, jsonify
         try:
             default = request.args.get('default')
 
@@ -344,6 +356,7 @@ class ConfigDB:
     
     def handle_set_config_value(self, key: str):
         """Flask handler: Set a configuration value"""
+        from flask import request, jsonify
         try:
             if not request.is_json:
                 return jsonify({
@@ -392,6 +405,7 @@ class ConfigDB:
     
     def handle_delete_config_value(self, key: str):
         """Flask handler: Delete a configuration value"""
+        from flask import jsonify
         try:
             success = self.delete(key)
             

@@ -1,3 +1,33 @@
+hifiberry-configurator (2.22.0) stable; urgency=medium
+
+  * New config-boot, which gets the sound card ready for the audio server in
+    one step: it finds the card, sets the volume and reads it back. It does
+    the work of config-detect and volume-restore. Only the fast-boot image
+    runs it, and ships the unit for it; nothing changes elsewhere.
+  * All config-* commands that look at the sound card start faster, as they
+    load the web server, encryption and HTTP modules only when they need them.
+  * Detecting another card keeps force_eeprom_read=0 in config.txt.
+  * The settings database moves from /var/hifiberry to
+    /var/lib/hifiberry/configurator. The old path stays as a link.
+  * New config-overlay, which switches the RAM overlay of the fast-boot image
+    on and off, and GET and POST /api/v1/system/overlay for the same. Other
+    installations report it as not available.
+  * With the RAM overlay on, installing or removing an extension restarts the
+    device twice, as the change would be lost otherwise. The caller has to
+    agree to that with allow_restart.
+  * config.txt and cmdline.txt are replaced in one step instead of being
+    overwritten, so a power cut cannot leave half a file, and can also be
+    changed while the boot partition is read-only.
+  * config-server no longer leaves a failed unit at boot when it is faster
+    than the audio user's session.
+  * The web interface no longer stays down when it starts while the network
+    has an IPv6 address but no IPv4 address yet: nginx could not look up
+    "localhost" then.
+  * A stored setting is on the disk when the call returns. The last one could
+    be lost in a power cut shortly after.
+
+ -- HiFiBerry <support@hifiberry.com>  Thu, 31 Dec 2026 09:00:00 +0000
+
 hifiberry-configurator (2.21.1) stable; urgency=medium
 
   * volume-restore no longer fails when no volume has been stored yet, as

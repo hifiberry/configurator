@@ -14,6 +14,8 @@ except ImportError:
     jsonify = None
     request = None
 
+from configurator import overlay
+
 logger = logging.getLogger(__name__)
 
 class SystemHandler:
@@ -23,6 +25,34 @@ class SystemHandler:
         """Initialize the system handler"""
         logger.debug("Initializing SystemHandler")
     
+    def handle_get_overlay(self):
+        """Handle GET /api/v1/system/overlay"""
+        return jsonify({'status': 'success', 'data': overlay.status()})
+
+    def handle_set_overlay(self):
+        """Handle POST /api/v1/system/overlay with {"enabled": true|false}.
+
+        Takes effect at the next restart, which the caller asks for.
+        """
+        data = request.get_json(silent=True)
+        enabled = data.get('enabled') if isinstance(data, dict) else None
+        if not isinstance(enabled, bool):
+            return jsonify({'status': 'error',
+                            'message': "'enabled' must be true or false"}), 400
+        try:
+            if enabled:
+                overlay.switch_on()
+            else:
+                overlay.switch_off()
+        except overlay.OverlayError as e:
+            return jsonify({'status': 'error', 'message': str(e)}), 409
+        except (OSError, subprocess.CalledProcessError) as e:
+            logger.error(f"Cannot switch the RAM overlay: {e}")
+            return jsonify({'status': 'error',
+                            'message': 'Failed to switch the RAM overlay',
+                            'error': str(e)}), 500
+        return self.handle_get_overlay()
+
     def handle_reboot(self) -> Dict[str, Any]:
         """
         Handle POST /api/v1/system/reboot

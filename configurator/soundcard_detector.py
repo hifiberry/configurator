@@ -845,6 +845,11 @@ class SoundcardDetector:
             return True
 
     def configure_card(self, load_overlay=False, reboot_on_change=False, force=False):
+        """Write the detected card to config.txt.
+
+        Returns:
+            bool: True if the overlay changed, so that a reboot is needed.
+        """
         if not self.detected_overlay:
             if self.detected_card:
                 # detect_card() Step 0 (ConfigDB) and Step 0b (config.txt comment)
@@ -854,13 +859,13 @@ class SoundcardDetector:
                 logging.info(f"Using pinned card {self.detected_card}; no overlay to configure.")
             else:
                 logging.error("No sound card detected to configure.")
-            return
+            return False
 
         # Check if detection is disabled in config.txt (unless --force is used)
         if not force and self.config.is_detection_disabled():
             from configurator.configtxt import HIFIBERRY_DETECTION_DISABLED
             logging.info(f"Detection is disabled in config.txt ({HIFIBERRY_DETECTION_DISABLED}). Use --force to override.")
-            return
+            return False
 
         # Check if the same overlay is already configured
         expected_overlay = f"hifiberry-{self.detected_overlay}"
@@ -897,6 +902,7 @@ class SoundcardDetector:
                 logging.info(f"Adding overlay for detected card: {self.detected_card}")
 
             logging.info(f"Configuring card: {self.detected_card} (overlay: {self.detected_overlay})")
+            eeprom_off = any(line.strip() == "force_eeprom_read=0" for line in self.config.lines)
             self.config.remove_hifiberry_overlays()
             self._remove_hifiberry_comments()
             
@@ -904,7 +910,8 @@ class SoundcardDetector:
             self.config.enable_overlay(expected_overlay)
             self._add_card_comment_before_overlay(expected_overlay)
 
-            if self.eeprom == 0:
+            # remove_hifiberry_overlays() drops this setting as well.
+            if self.eeprom == 0 or eeprom_off:
                 self.config.disable_eeprom()
 
             self.config.save()
@@ -930,6 +937,8 @@ class SoundcardDetector:
                 logging.error(f"Failed to reboot system: {e}")
             except Exception as e:
                 logging.error(f"Error during reboot: {e}")
+
+        return config_changed
 
     def _load_overlay_directly(self, overlay_name):
         """
