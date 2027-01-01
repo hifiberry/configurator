@@ -1,3 +1,15 @@
+hifiberry-configurator (2.22.2) stable; urgency=medium
+
+  * ble-provisioning no longer fails and restarts every 30 s on a device
+    with a network. The network check is now an ExecCondition, so systemd
+    skips the service instead of reporting a failure each time. A device
+    that loses its network while running starts it after the next restart.
+  * ble-provisioning waits for network-online.target before the check. It
+    ran as soon as NetworkManager was up, when Wi-Fi had no address yet, and
+    could start the Bluetooth server on a device with working Wi-Fi.
+
+ -- HiFiBerry <support@hifiberry.com>  Fri, 01 Jan 2027 11:42:55 +0100
+
 hifiberry-configurator (2.22.1) stable; urgency=medium
 
   * System information reports the card fixed in the config database again
