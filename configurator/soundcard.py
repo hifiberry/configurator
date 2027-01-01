@@ -592,8 +592,9 @@ class Soundcard:
         
         This method prioritizes the actual loaded ALSA driver from aplay -l output
         over other detection methods, as this represents the real running soundcard.
-        First checks config.txt for fixed card comment, then uses additional detection
-        methods (HAT EEPROM, I2C) only for disambiguation.
+        First checks for a card fixed by the user (config database, then config.txt
+        comment), then uses additional detection methods (HAT EEPROM, I2C) only for
+        disambiguation.
         
         Returns:
             Dictionary with card attributes or None if not detected
@@ -601,10 +602,12 @@ class Soundcard:
         try:
             from configurator.soundcard_detector import SoundcardDetector
             
-            # Step 0: Check if there's a fixed card name in config.txt comment
+            # Step 0: Check if there's a fixed card name, in the same order as
+            # SoundcardDetector.detect_card(): config database, then config.txt comment
             try:
                 detector = SoundcardDetector()
-                config_card_name = detector.detect_from_config_txt_comment()
+                config_card_name = (detector.detect_from_configdb()
+                                    or detector.detect_from_config_txt_comment())
                 if config_card_name:
                     # Verify this card exists in our definitions
                     if config_card_name in SOUND_CARD_DEFINITIONS:
@@ -612,13 +615,13 @@ class Soundcard:
                         try:
                             aplay_result = subprocess.check_output("aplay -l", shell=True, text=True)
                             if 'hifiberry' in aplay_result.lower():
-                                logging.info(f"Using fixed card from config.txt comment: {config_card_name}")
+                                logging.info(f"Using fixed card: {config_card_name}")
                                 return {"name": config_card_name, **SOUND_CARD_DEFINITIONS[config_card_name]}
                         except:
                             pass
-                    logging.warning(f"Card '{config_card_name}' from config.txt not found in definitions")
+                    logging.warning(f"Not using fixed card '{config_card_name}': unknown, or no HiFiBerry driver loaded")
             except Exception as e:
-                logging.debug(f"Could not read config.txt comment: {e}")
+                logging.debug(f"Could not read fixed card: {e}")
             
             # Step 1: Get the actual loaded ALSA driver from aplay -l (highest priority)
             detected_overlay = None

@@ -1,3 +1,14 @@
+hifiberry-configurator (2.22.1) stable; urgency=medium
+
+  * System information reports the card fixed in the config database again
+    after "Auto-detect Sound Card" in the System Tools. That rewrites the
+    overlay without the card comment in config.txt, and a Beocreate was then
+    reported as DAC+ Light, which left audiocontrol without a volume control
+    (hifiberry-os#694). A card whose overlay is no longer in config.txt is
+    ignored.
+
+ -- HiFiBerry <support@hifiberry.com>  Fri, 01 Jan 2027 11:41:12 +0100
+
 hifiberry-configurator (2.22.0) stable; urgency=medium
 
   * New config-boot, which gets the sound card ready for the audio server in
