@@ -6,6 +6,8 @@ below its home directory, so a disable there reported success while the unit
 stayed enabled and came back on the next boot.
 """
 
+import subprocess
+
 import pytest
 
 from configurator.systemd_service import SystemdServiceManager
@@ -98,3 +100,18 @@ def test_start_and_stop_still_run_as_the_user(manager):
         cmd = _commands_containing(manager, verb)[0]
         assert cmd[0] == "systemd-run"
         assert "--user" in cmd
+
+
+@pytest.mark.parametrize("session", [False, True])
+def test_user_services_are_only_asked_for_once_the_session_exists(tmp_path, monkeypatch, session):
+    """At boot the server can be faster than the user's session."""
+    if session:
+        (tmp_path / "bus").touch()
+    commands = []
+    monkeypatch.setattr("configurator.systemd_service.subprocess.run",
+                        lambda cmd, **kw: commands.append(cmd) or
+                        subprocess.CompletedProcess(cmd, 0, "", ""))
+    manager = FakeManager({})
+    manager.user_runtime_dir = str(tmp_path)
+    manager._build_service_environment_map()
+    assert any(cmd[0] == "systemd-run" for cmd in commands) == session

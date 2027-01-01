@@ -24,7 +24,7 @@ lsmod | grep cifs || echo "CIFS module not loaded"
 echo
 echo "SMB utilities:"
 which mount.cifs && echo "mount.cifs: $(mount.cifs --version 2>&1 | head -1)" || echo "mount.cifs not found"
-which smbclient && echo "smbclient: $(smbclient --version 2>&1)" || echo "smbclient not found"
+which hifiberry-smb && echo "hifiberry-smb: $(hifiberry-smb --version 2>&1)" || echo "hifiberry-smb not found"
 echo
 
 echo "=== Mount Configuration Database ==="

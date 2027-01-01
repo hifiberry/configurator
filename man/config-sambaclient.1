@@ -18,9 +18,6 @@ Password for authentication
 .TP
 .B \-c, \-\-credentials \fIFILE\fR
 Path to credentials file
-.TP
-.B \-\-smbversion \fIVERSION\fR
-Specify SMB version to use (SMB1, SMB2, SMB3)
 .SS Commands
 .TP
 .B \-\-list\-file\-servers
@@ -59,11 +56,8 @@ List shares with detailed format:
 .B config-sambaclient \-\-list\-shares myserver \-\-long
 .SH REQUIREMENTS
 .TP
-.B samba-common-bin
-Samba client binaries
-.TP
-.B smbclient
-SMB client tools
+.B hifiberry-smb
+Finds file servers and lists their shares. Supports SMB 2 and 3.
 .TP
 .B netifaces
 Python network interfaces library
@@ -75,8 +69,7 @@ Success
 .B 1
 Error occurred during Samba client operations
 .SH SEE ALSO
-.BR config-sambamount (1),
-.BR smbclient (1)
+.BR config-sambamount (1)
 .SH AUTHORS
 HiFiBerry Support <support@hifiberry.com>
 .SH COPYRIGHT

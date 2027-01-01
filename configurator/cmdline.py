@@ -2,9 +2,10 @@
 
 import os
 import sys
-import shutil
 import logging
 import argparse
+
+from configurator import bootfiles
 
 
 class CmdlineTxt:
@@ -29,17 +30,10 @@ class CmdlineTxt:
             content = f.read().strip()
         return content
 
-    def _create_backup(self) -> None:
-        backup_path = self.file_path + ".backup"
-        shutil.copy(self.file_path, backup_path)
-        logging.info(f"Backup created at: {backup_path}")
-
     def save(self) -> None:
         if self.content != self.original_content:
-            self._create_backup()
-            with open(self.file_path, "w") as f:
-                # Write a single line with a trailing newline
-                f.write(self.content + "\n")
+            # A single line with a trailing newline
+            bootfiles.write(self.file_path, self.content + "\n")
             logging.info("Changes saved to cmdline.txt.")
         else:
             logging.info("No changes made to cmdline.txt.")

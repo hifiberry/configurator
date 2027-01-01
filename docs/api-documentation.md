@@ -1460,6 +1460,54 @@ Server error:
 - The system will log the operation before executing it
 - Maximum delay is 5 minutes (300 seconds) for safety
 
+### `GET /api/v1/system/overlay`
+
+Whether the system runs with the RAM overlay, which keeps the system partition
+read-only. Only the fast-boot image has it.
+
+**Response:**
+```json
+{
+  "status": "success",
+  "data": {
+    "available": true,
+    "active": true,
+    "enabled": false,
+    "maintenance": false,
+    "restart_required": true,
+    "warnings": []
+  }
+}
+```
+
+- **available**: Whether this device can use it. If not, `unavailable_reason` says why.
+- **active**: In use since the last start
+- **enabled**: To be used from the next start on
+- **maintenance**: Switched off for now, to install something
+- **problem** (only if there was one): What went wrong at the last start
+- **warnings**: Folders in use whose content would be lost at every restart
+
+### `POST /api/v1/system/overlay`
+
+Switch the RAM overlay on or off. The change takes effect at the next restart,
+which this call does not trigger. The answer is the same as for `GET`.
+
+**Request Body:**
+```json
+{
+  "enabled": true
+}
+```
+
+#### Extensions while the overlay is on
+
+Installing or removing an extension then restarts the device twice, as the
+change would be lost otherwise. `POST /api/v1/extensions/<package>/install` and
+`.../uninstall` answer `409` with `"code": "restart_required"` until they are
+called with `{"allow_restart": true}`. The job keeps its id across the restarts;
+its phase is `restarting` until the work starts. The API does not answer while
+the device restarts.
+
 ## Memory Usage
 
 ### `GET /api/v1/memory`

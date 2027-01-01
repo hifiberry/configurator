@@ -1,14 +1,33 @@
 #!/bin/bash
 set -e
 
+# Keep the settings database with the other HiFiBerry settings. The old path
+# stays as a link and is the one programs open: a program running during the
+# update, or an older version after a downgrade, finds the same database.
+move_settings() {
+    old="$DPKG_ROOT/var/hifiberry"
+    new="$DPKG_ROOT/var/lib/hifiberry/configurator"
+    [ ! -L "$old" ] || return 0
+    mkdir -p "$DPKG_ROOT/var/lib/hifiberry"
+    if [ -d "$old" ]; then
+        # Never merge or overwrite: with two of them, the one in use stays.
+        [ ! -e "$new" ] || return 0
+        mv -T "$old" "$new" || return 0
+    else
+        mkdir -p "$new"
+    fi
+    ln -s lib/hifiberry/configurator "$old" || mv -T "$new" "$old"
+}
+
 case "$1" in
     configure)
         # Create config directory (should already exist from package installation)
-        mkdir -p /etc/configserver
+        mkdir -p "$DPKG_ROOT/etc/configserver"
+        move_settings
 
         # Set proper permissions on config files
-        chown root:root /etc/configserver/configserver.json 2>/dev/null || true
-        chmod 644 /etc/configserver/configserver.json 2>/dev/null || true
+        chown root:root "$DPKG_ROOT/etc/configserver/configserver.json" 2>/dev/null || true
+        chmod 644 "$DPKG_ROOT/etc/configserver/configserver.json" 2>/dev/null || true
         ;;
 
     abort-upgrade|abort-remove|abort-deconfigure)
