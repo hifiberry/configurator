@@ -553,6 +553,16 @@ class ConfigAPIServer:
             """Shutdown the system with optional delay"""
             return self.system_handler.handle_shutdown()
 
+        @self.app.route('/api/v1/system/overlay', methods=['GET'])
+        def get_overlay():
+            """Whether the system runs with the RAM overlay"""
+            return self.system_handler.handle_get_overlay()
+
+        @self.app.route('/api/v1/system/overlay', methods=['POST'])
+        def set_overlay():
+            """Switch the RAM overlay on or off for the next start"""
+            return self.system_handler.handle_set_overlay()
+
         # Filesystem endpoints
         @self.app.route('/api/v1/filesystem/symlinks', methods=['POST'])
         def list_symlinks():

@@ -6,7 +6,6 @@ Module for detecting and interacting with DSP (Digital Signal Processor) hardwar
 """
 
 import logging
-import requests
 import json
 from typing import Optional, Dict, Any
 
@@ -42,6 +41,9 @@ class DSPToolkit:
             Dictionary with DSP detection information, or None if detection fails
             Expected format: {"detected_dsp": "ADAU14xx", "status": "detected"}
         """
+        # Imported where used: it is slow to load, and every config-* command
+        # that looks at the sound card imports this module.
+        import requests
         try:
             url = f"{self.base_url}/hardware/dsp"
             response = requests.get(url, timeout=self.timeout)

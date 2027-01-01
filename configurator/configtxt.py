@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 
 import os
-import shutil
 import hashlib
 import logging
 import argparse
 from typing import Optional
+from . import bootfiles
 from .soundcard import Soundcard
 from .pimodel import PiModel
 
@@ -88,13 +88,7 @@ class ConfigTxt:
         """Writes the buffer back to the config file if changes were made and creates a backup if the file has changed."""
         new_checksum = self._compute_checksum(self.lines)
         if new_checksum != self.original_checksum:
-            backup_path = self.file_path + ".backup"
-            shutil.copy(self.file_path, backup_path)
-            logging.info(f"Backup created at: {backup_path}")
-
-            with open(self.file_path, "w") as file:
-                file.writelines(self.lines)
-
+            bootfiles.write(self.file_path, "".join(self.lines))
             logging.info("Changes saved to the config file.")
             self.changes_made = True
         else:

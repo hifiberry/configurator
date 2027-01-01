@@ -178,8 +178,7 @@ class ExtensionRunner:
 
     def install(self, package: str) -> Job:
         self._require_extension(package)
-        return self._start(package, ACTION_INSTALL,
-                           [self.apt_get, "-y", "install", package])
+        return self._start(package, ACTION_INSTALL, self._install_argv(package))
 
     def uninstall(self, package: str) -> Job:
         self._require_extension(package)
@@ -187,8 +186,7 @@ class ExtensionRunner:
         # /etc (players.d, configserver conf.d) that `remove` would leave behind,
         # stranding a dangling player entry. purge also runs the postrm purge
         # branch, so an extension can clean up what it built (e.g. a Docker image).
-        return self._start(package, ACTION_UNINSTALL,
-                           [self.apt_get, "-y", "purge", package])
+        return self._start(package, ACTION_UNINSTALL, self._uninstall_argv(package))
 
     def refresh(self) -> Job:
         return self._start(None, ACTION_REFRESH, [self.apt_get, "update"],
@@ -211,7 +209,34 @@ class ExtensionRunner:
         self.thread_factory(run).start()
         return job
 
+    # For a job that was accepted before a restart. The gate applies again:
+    # the stored job is only a file.
+
+    def check(self, package: str, github: bool = False) -> None:
+        """Raise unless the package may be installed or removed."""
+        if not github:
+            self._require_extension(package)
+        elif not package or not VALID_PACKAGE_RE.match(package):
+            raise InvalidPackageName(f"Invalid package name: {package!r}")
+
+    def run_install(self, job: Job, package: str) -> None:
+        self._require_extension(package)
+        self._execute(job, self._install_argv(package), True)
+
+    def run_uninstall(self, job: Job, package: str) -> None:
+        self._require_extension(package)
+        self._execute(job, self._uninstall_argv(package), True)
+
+    def run_github(self, job: Job, download_url: str, sha256: str) -> None:
+        self._execute_github(job, download_url, sha256)
+
     # -- internals -------------------------------------------------------
+
+    def _install_argv(self, package):
+        return [self.apt_get, "-y", "install", package]
+
+    def _uninstall_argv(self, package):
+        return [self.apt_get, "-y", "purge", package]
 
     def _execute_github(self, job: Job, download_url: str, sha256: str) -> None:
         job.set_phase(PHASE_DOWNLOADING, 0)

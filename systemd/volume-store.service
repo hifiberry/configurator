@@ -4,7 +4,7 @@ Description=Store current volume settings to configuration database
 # multi-user.target and by volume-store.timer's Requires=, can run first and
 # save the mixer's power-on level (full volume on pcm512x cards) over the
 # stored one, which volume-restore then restores.
-After=sound.target network.target local-fs.target volume-restore.service
+After=sound.target network.target local-fs.target volume-restore.service config-boot.service
 Requires=local-fs.target
 
 [Service]
@@ -12,7 +12,7 @@ Type=oneshot
 # After= only orders. If volume-restore failed (it can time out on a busy
 # boot), the card is still at its power-on level, and storing it would
 # overwrite the saved volume. Skip until a restore succeeds.
-ExecCondition=/bin/sh -c '! systemctl is-failed --quiet volume-restore.service'
+ExecCondition=/bin/sh -c '! systemctl is-failed --quiet volume-restore.service config-boot.service'
 ExecStart=/usr/bin/config-volume --store
 User=root
 StandardOutput=journal
