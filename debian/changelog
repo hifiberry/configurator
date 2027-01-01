@@ -1,3 +1,13 @@
+hifiberry-configurator (2.22.3) stable; urgency=medium
+
+  * Network shares are mounted even if the network or the server was not
+    ready when the device started. sambamount tried only once, so a share
+    could be missing until the next restart. It tries again now, after 5 s at
+    first and up to every 5 minutes later, unless the server refuses the
+    login.
+
+ -- HiFiBerry <support@hifiberry.com>  Fri, 01 Jan 2027 13:40:00 +0100
+
 hifiberry-configurator (2.22.2) stable; urgency=medium
 
   * ble-provisioning no longer fails and restarts every 30 s on a device

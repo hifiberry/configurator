@@ -43,8 +43,14 @@ StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=sambamount
 
-# Restart policy
+# Restart policy: the network may not be up yet, or the server may be off. Try
+# again, less and less often. Not after a refused login (3), though: that does
+# not help, and some servers block a client that keeps trying.
+Restart=on-failure
+RestartPreventExitStatus=3
 RestartSec=5
+RestartSteps=5
+RestartMaxDelaySec=300
 
 [Install]
 WantedBy=multi-user.target

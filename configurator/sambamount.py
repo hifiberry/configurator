@@ -574,14 +574,23 @@ def unmount_share(mountpoint: str, lazy_fallback: bool = False) -> tuple[bool, O
     
     return False, "Unknown error occurred during unmount operation"
 
+# How mount_cifs_share() starts its message if the server refused the login
+LOGIN_REFUSED = ("Authentication failed", "Permission denied")
+
+# Exit status of --mount-all if the only failures are refused logins, see
+# RestartPreventExitStatus= in sambamount.service
+EXIT_LOGIN_REFUSED = 3
+
 def mount_all_shares() -> Dict[str, Any]:
     """
     Mount all shares defined in the configuration database.
 
     Returns:
-        Dictionary with results: {"succeeded": List[str], "failed": List[str]}
+        Dictionary with results: {"succeeded": List[str], "failed": List[str],
+        "denied": List[str]}. "denied" are those of "failed" where the server
+        refused the login.
     """
-    results = {"succeeded": [], "failed": []}
+    results = {"succeeded": [], "failed": [], "denied": []}
 
     # Read mount configurations
     mounts = read_mount_config(secure=True)
@@ -609,6 +618,8 @@ def mount_all_shares() -> Dict[str, Any]:
             logger.error(f"Failed to mount {server}/{share} at {mountpoint}: {error_msg}")
             error_detail = f"{server}/{share} at {mountpoint}: {error_msg}" if error_msg else f"{server}/{share} at {mountpoint}"
             results["failed"].append(error_detail)
+            if error_msg and error_msg.startswith(LOGIN_REFUSED):
+                results["denied"].append(error_detail)
 
     return results
 
@@ -817,7 +828,10 @@ def main():
             logger.error(f"Failed to mount {len(results['failed'])} shares:")
             for mount in results["failed"]:
                 logger.error(f"  - {mount}")
-            # Exit with error if any mounts failed
+            # Exit with error if any mounts failed. sambamount.service tries
+            # again then, but not if all that is left are refused logins.
+            if len(results["denied"]) == len(results["failed"]):
+                sys.exit(EXIT_LOGIN_REFUSED)
             sys.exit(1)
         
         # Exit with success if at least one mount succeeded
