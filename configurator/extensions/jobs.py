@@ -7,7 +7,8 @@ the UI polls it.
 
 Jobs are deliberately in-memory and do not survive a restart: the install path
 must never restart config-server, because that would destroy the very job the
-UI is polling.
+UI is polling. The one exception is an install with the RAM overlay on, which
+needs two restarts: restart_job.py stores that job and restores it here.
 """
 
 import threading
@@ -17,6 +18,7 @@ from collections import deque
 from typing import Optional
 
 PHASE_QUEUED = "queued"
+PHASE_RESTARTING = "restarting"
 PHASE_DOWNLOADING = "downloading"
 PHASE_INSTALLING = "installing"
 PHASE_CONFIGURING = "configuring"
@@ -126,6 +128,14 @@ class JobRegistry:
                       self._clock, self._max_log_lines)
             self._jobs[job.id] = job
             self._active_id = job.id
+            return job
+
+    def restore(self, job_id: str, package: str, action: str) -> Job:
+        """Take over a job from before a restart, under its old id."""
+        with self._lock:
+            job = Job(job_id, package, action, self._clock, self._max_log_lines)
+            self._jobs[job_id] = job
+            self._active_id = job_id
             return job
 
     def get(self, job_id: str) -> Optional[Job]:

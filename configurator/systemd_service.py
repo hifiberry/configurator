@@ -139,8 +139,11 @@ class SystemdServiceManager:
         except Exception as e:
             logger.warning(f"Failed to list system services: {e}")
 
-        # Get user services if user context is available
-        if self.user_name and self.user_uid is not None:
+        # Get user services if user context is available. Early at boot the
+        # user's session may not exist yet; asking anyway would only leave a
+        # failed unit. Services are then found by their unit files when needed.
+        if (self.user_name and self.user_uid is not None
+                and os.path.exists(os.path.join(self.user_runtime_dir or "", "bus"))):
             try:
                 # Use systemd-run to execute user systemctl command in proper user context
                 user_cmd = [

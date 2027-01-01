@@ -1,0 +1,62 @@
+.TH CONFIG-OVERLAY 1 "December 2026" "configurator 2.22.0" "HiFiBerry Configuration Tools"
+.SH NAME
+config-overlay \- keep the system partition read-only and changes in RAM
+.SH SYNOPSIS
+.B config-overlay
+.RB [ status " | " on " | " off " | " maintenance ]
+.RB [ \-\-restart ]
+.RB [ \-\-json ]
+.SH DESCRIPTION
+With the RAM overlay on, the system partition is never written to, so a power
+cut cannot damage it. Changes to the system go to RAM and are gone after a
+restart. Settings, libraries and everything in
+.I /etc
+are kept in the settings area on the data partition.
+.PP
+The overlay is off by default. It needs the fast-boot image, more than 1 GB of
+RAM and a card of at least 8 GB. Changes take effect at the next restart.
+.SH COMMANDS
+.TP
+.B status
+Show the state, what the next restart changes, and folders in use whose content
+would be lost. This is the default.
+.TP
+.B on
+Use the overlay from the next start on.
+.TP
+.B off
+Start normally from the next start on. Changes made to
+.I /etc
+in the meantime are kept.
+.TP
+.B maintenance
+The same as
+.BR off ,
+but only for now, to install or update packages. Finish with
+.BR "config-overlay on" .
+.SH OPTIONS
+.TP
+.B \-\-restart
+Restart right away if the change needs it.
+.TP
+.B \-\-json
+Show the state as JSON.
+.SH INSTALLING EXTENSIONS
+The web interface can install and remove extensions while the overlay is on. It
+asks first, as the device restarts without the overlay, does the work, and
+restarts with it again. If the work fails, the overlay comes back all the same.
+.SH FILES
+.TP
+.I /boot/firmware/cmdline.txt
+The setting, as an init= entry.
+.TP
+.I /usr/lib/hifiberry/persist.d/*.conf
+Folders kept in the settings area, one per line.
+.TP
+.I /persist/logs
+Logs of starts with the overlay during which something failed.
+.TP
+.I /persist/overlay-job.json
+The last extension that was installed or removed this way.
+.SH SEE ALSO
+.BR config-boot (1)
