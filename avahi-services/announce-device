@@ -1,0 +1,33 @@
+#!/bin/sh
+# Write the Avahi service file that announces this device, with the ID from
+# /etc/uuid in its TXT record. Avahi can fill in the host name by itself, but
+# nothing in a TXT record, so the file has to be made on the device.
+#
+# ROOT is for the tests.
+set -eu
+
+uuid_file="${ROOT:-}/etc/uuid"
+template="${ROOT:-}/usr/share/hifiberry/avahi/hifiberry.service"
+target="${ROOT:-}/etc/avahi/services/hifiberry.service"
+
+id=
+[ ! -r "$uuid_file" ] || id=$(head -n 1 "$uuid_file" | tr -d '[:space:]')
+case "$id" in
+    ''|*[!A-Za-z0-9-]*)
+        # Being found without an ID is better than not being found.
+        echo "announce-device: no usable ID in $uuid_file, announcing without" >&2
+        edit='/@ID@/d' ;;
+    *)
+        edit="s/@ID@/$id/" ;;
+esac
+
+# Avahi reads *.service only, so it never sees the unfinished file.
+new="$target.new"
+mkdir -p "${target%/*}"
+sed "$edit" "$template" > "$new"
+chmod 644 "$new"
+if cmp -s "$new" "$target"; then
+    rm "$new"
+else
+    mv "$new" "$target"
+fi

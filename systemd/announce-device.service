@@ -1,0 +1,12 @@
+[Unit]
+Description=Announce this device and its ID on the network
+# Before Avahi, so that it announces the device once, with the ID.
+After=create-uuid.service
+Before=avahi-daemon.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/hifiberry-configurator/announce-device
+
+[Install]
+WantedBy=multi-user.target
