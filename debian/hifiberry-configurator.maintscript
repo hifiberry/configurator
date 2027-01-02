@@ -1,1 +1,1 @@
-rm_conffile /etc/avahi/services/hifiberry.service 2.22.4~
+rm_conffile /etc/avahi/services/hifiberry.service 2.23.0~

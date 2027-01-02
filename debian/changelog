@@ -1,3 +1,14 @@
+hifiberry-configurator (2.23.0) stable; urgency=medium
+
+  * The device announces its ID from /etc/uuid in the TXT record of
+    _hifiberry._tcp, as id=<uuid>. Programs can recognise it by that after
+    its address or its host name has changed.
+  * /etc/avahi/services/hifiberry.service is written at boot by the new
+    announce-device.service and is no longer a configuration file. Changes
+    made to it by hand no longer apply; dpkg keeps a backup of them.
+
+ -- HiFiBerry <support@hifiberry.com>  Sat, 02 Jan 2027 11:26:50 +0100
+
 hifiberry-configurator (2.22.3) stable; urgency=medium
 
   * Network shares are mounted even if the network or the server was not
