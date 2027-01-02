@@ -34,6 +34,7 @@ setup(
             'systemd/volume-restore.service',
             'systemd/config-server.service',
             'systemd/create-uuid.service',
+            'systemd/announce-device.service',
             'systemd/config-detect.service',
             'systemd/ble-provisioning.service'
         ]),
@@ -60,9 +61,6 @@ setup(
         ]),
         ('/usr/share/man/man7', [
             'man/hifiberry-configurator.7',
-        ]),
-        ('/etc/avahi/services', [
-            'avahi-services/hifiberry.service',
         ]),
         ('/usr/share/hifiberry/features.d', [
             'features.d/audiocontrol.json',

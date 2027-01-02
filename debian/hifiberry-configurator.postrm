@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+
+# Made by announce-device, so dpkg does not know it.
+case "$1" in
+    remove|purge)
+        rm -f "$DPKG_ROOT/etc/avahi/services/hifiberry.service"
+        ;;
+esac
+
+#DEBHELPER#

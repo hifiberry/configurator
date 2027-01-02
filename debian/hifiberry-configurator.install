@@ -2,3 +2,5 @@ configserver.json etc/configserver/
 etc/modules-load.d/config-server-i2c.conf etc/modules-load.d/
 debian/hifiberry-config.nginx etc/nginx/hifiberry-api.d/
 auth/config.json etc/hifiberry/auth.d/
+avahi-services/announce-device usr/lib/hifiberry-configurator/
+avahi-services/hifiberry.service usr/share/hifiberry/avahi/
